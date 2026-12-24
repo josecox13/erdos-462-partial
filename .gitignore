@@ -1,0 +1,5 @@
+__pycache__/
+cells/
+*.npy
+!zeros300.npy
+resid_*.npy

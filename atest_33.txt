@@ -1,0 +1,2 @@
+ k   sd(r)   sd(A)   corr   slope   sd(r-A)   (units x^-1/4)
+33   0.785   0.676  0.804   0.92    0.465
