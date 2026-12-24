@@ -18,7 +18,7 @@ printed next to them.
 
 usage: python window.py k0 k1 [C] [SHIFT]
 """
-import sys, math, time
+import sys, math, time, os
 import numpy as np
 from numba import njit, prange
 
@@ -103,7 +103,7 @@ def main():
         X0, X1 = 2 ** k, 2 ** (k + 1)
         hmax = C * math.sqrt(X1) * math.log(X1) ** 2
         g = 2 ** (int(math.log2(C * math.sqrt(X0) * math.log(X0) ** 2)) - SHIFT)
-        bcells = max(1, 2 ** 22 // g)
+        bcells = max(1, 2 ** int(os.environ.get('BLOCKLOG', '22')) // g)
         n_starts = (X1 - X0) // g
         ncell = n_starts + int(hmax // g) + 3
         ncell = ((ncell + bcells - 1) // bcells) * bcells
@@ -113,10 +113,15 @@ def main():
         i = int(np.argmin(LB))
         xm = X0 + i * g
         np.save(f"cells_{k}.npy", cs)          # reusable for any C' <= C
+        stride = max(1, n_starts // 4096)
+        np.save(f"ub_{k}_{C:g}.npy", UB[::stride][:4096].astype(np.float32))
+        np.save(f"ubx_{k}_{C:g}.npy", np.stack([X0 + g * stride * np.arange(min(4096, len(UB[::stride])), dtype=np.float64),
+                                               UB[::stride][:4096]]))
         dens = 0.5 * (LB.mean() + UB.mean())   # mean of S_C over the range, to within (UB-LB)/2
         print(f"{k:2d} {g:6d} {LB.min():9.5f} {UB.min():9.5f} {xm:15d} {expected(xm, C, P):8.5f}"
               f" {UB.mean():8.5f} {UB.std():8.5f} {expected(1.5 * X0, C, P):8.5f} avg={dens:.5f}"
               f"  [{time.time() - t:.0f}s]", flush=True)
+        del LB, UB, F, cs
 
 
 if __name__ == "__main__":

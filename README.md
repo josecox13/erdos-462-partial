@@ -110,7 +110,52 @@ Tests (`resid.py`, `atest.py`, `noise_c.py`, first 300 zeros):
 
   After subtracting, the sd is the noise level found with the smooth M (0.41 and 0.44). With no fitted parameters, the zeros of ζ account for about two thirds of the variance of this residual.
 * With the smooth M, the residual is Z plus noise. Z is too small to be detected in a single range, because the slope's standard error is ≈ 0.5. The regression slopes of the residual on Z, range by range, are 1.03, 0.98, 1.01, 1.01, 1.13, 0.60, 1.05, 1.25 for 2^30, …, 2^37 (prediction: 1).
-* **Noise.** The residual after removing the zero term has sd ≈ a(C)·x^{-1/4} with a(1) = 0.41, 0.44, 0.44, 0.44, 0.49, 0.52, 0.52, 0.54 on the ranges 2^30, …, 2^37, and a(1/4) ≈ 0.27, a(1/16) ≈ 0.175 on 2^28–2^30. This is far below the Poisson value √(2C)·x^{-1/4} of the semiprime part, and below the Cramér model, whose value is larger by a factor √log x. It decays more slowly than √C (roughly C^{0.3}), and it grows slowly with x. This is the analogue, for products of two primes, of the Montgomery–Soundararajan reduction of the variance of primes in long intervals. We do not have a formula for a(C).
+* **Noise.** The residual after removing the zero term has sd ≈ a(C)·x^{-1/4} with a(1) = 0.41, 0.44, 0.44, 0.44, 0.49, 0.52, 0.52, 0.54 on the ranges 2^30, …, 2^37, and a(1/4) ≈ 0.27, a(1/16) ≈ 0.175 on 2^28–2^30. This is far below the Poisson value √(2C)·x^{-1/4} of the semiprime part, and below the Cramér model, whose value is larger by a factor √log x. It decays more slowly than √C (roughly C^{0.3}), and it grows slowly with x. This is the analogue, for products of two primes, of the Montgomery–Soundararajan reduction of the variance of primes in short intervals. §3b gives a heuristic formula for a(C).
+
+## 3b. The noise level, predicted (heuristic)
+
+Decompose dπ = du/log u + dE in both primes of n = pq. The term linear in dE is Z (above). The term bilinear in dE, with dE(u) = −Σ_ρ u^{ρ−1}du/log u, is, for n near x (u = √x e^{−s}, log u log(n/u) ≈ L²/4, L = log x),
+
+  Bil(x) ≈ (4/L²) Σ_{γ,γ′} x^{iσ} ((1+d)^{iσ} − 1)/(iσ) · 1/(1 + i(γ − γ′)),  σ = (γ + γ′)/2.
+
+Treat the zeros diagonally. Pair correlation does not enter: the phase x^{iγ′/2} puts the inner sum at form-factor argument ½L/log(γ/2π) > 1, which is the Montgomery–Soundararajan regime F = 1. With zero density log(|γ|/2π)/2π this gives
+
+  **Var Bil ≈ (2C/√x) · [(log(1/d) + B)² + κ] / (log √x)²,  d = h/x,**
+
+with
+
+  B = 1 − γ_E − log 2π = −1.4147, the Montgomery–Soundararajan constant,
+  κ = (2/π)∫₀^∞(sin t/t)² log²t dt − (1 − γ_E − log 2)² = 1.81887.
+
+As a check, the same computation in one variable reproduces exactly the Montgomery–Soundararajan variance H(log(y/H) + B) of primes in short intervals. Replacing log(|γ|/2π) by log √x gives the Poisson value 2C/√x. So the reduction comes from the zero density at height ≈ 1/d being log(1/d) ≈ log √x − log(C log²x) instead of log √x. It is a finite-x effect: a(C)/√(2C) → 1, but only like 1 − log(C log²x)/log √x.
+
+Against the measured noise (`noise_theory.py`, output in `noise_theory_out.txt`; se is a rough standard error from the number of independent windows):
+
+| C | range | measured a | (se) | predicted a | Poisson √(2C) |
+|---|---|---|---|---|---|
+| 1 | 2^30 | 0.41 | 0.04 | 0.448 | 1.414 |
+| 1 | 2^31 | 0.44 | 0.04 | 0.468 | 1.414 |
+| 1 | 2^32 | 0.44 | 0.03 | 0.487 | 1.414 |
+| 1 | 2^33 | 0.44 | 0.03 | 0.505 | 1.414 |
+| 1 | 2^34 | 0.49 | 0.03 | 0.522 | 1.414 |
+| 1 | 2^35 | 0.52 | 0.02 | 0.539 | 1.414 |
+| 1 | 2^36 | 0.52 | 0.02 | 0.556 | 1.414 |
+| 1 | 2^37 | 0.54 | 0.02 | 0.572 | 1.414 |
+| 1/4 | 2^28–2^30 | 0.27 | 0.01 | 0.303 | 0.707 |
+| 1/16 | 2^28–2^30 | 0.175 | 0.004 | 0.198 | 0.354 |
+
+With no fitted parameter, this reproduces the factor 2.5–3 reduction below Poisson, the slow growth with x and the dependence on C. The measured values are systematically 4–11% lower, which may be an O(1/log x) correction not computed here.
+
+**Depth of the minima.** A sliding window sum has correlation r(t) ≈ 1 − |t|/h. Pickands' theorem (α = 1) then gives P(min_{[X,2X)} S < M − u·a·x^{-1/4}) ≈ 1 − exp(−N u φ(u)), with N = X/h. The median depth u·a (`minima_theory.py`, `minima_theory_out.txt`), in units of x^{-1/4}:
+
+| range | 2^28 | 2^29 | 2^30 | 2^31 | 2^32 | 2^33 | 2^34 | 2^35 | 2^36 | 2^37 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| predicted | −1.16 | −1.26 | −1.37 | −1.47 | −1.58 | −1.69 | −1.80 | −1.90 | −2.01 | −2.12 |
+| observed | −0.92 | −1.77 | −1.35 | −1.92 | −1.74 | −1.55 | −1.72 | −2.02 | −2.34 | −1.89 |
+
+On average the prediction is −1.64 and the observation −1.72. The scatter of ±0.4 is that of an extreme value.
+
+**Blind prediction** (recorded in commit history before the computation finished). The true minimum of S₁ (C = 1) is predicted to be ≈ **4.058** on [2^38, 2^39) and ≈ **4.0545** on [2^39, 2^40), with scatter ≈ ±0.0005. The same recipe gives 4.0618–4.0623 on [2^37, 2^38), where the observed value is 4.06214.
 
 ## 4. Conjecture
 
@@ -129,3 +174,4 @@ The data are consistent with this. Each range minimum lies 1–2.4·x^{-1/4} bel
 * `resid.py`, `atest.py`, `noise_c.py`: residuals against the zero sums.
 * `run_34_40.txt` (the runs for 2^38 and 2^39 were stopped by the machine's memory limit), `mean_*.txt`, `table_out.txt`, `atest_*.txt`: raw outputs.
 * `zeros300.npy`: the first 300 zeros of ζ (mpmath).
+* `noise_theory.py`, `minima_theory.py`: predicted noise level and minima depth (§3b); `ms_pred.py`: the naive per-prime Montgomery–Soundararajan estimate, which ignores the correlations between different p and overestimates.
