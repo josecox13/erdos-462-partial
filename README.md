@@ -1,10 +1,10 @@
-# Erdős Problem #462 — composite reading: exact window sums to 2^38 and a second-order prediction
+# Erdős Problem #462 — composite reading: exact window sums to 2^40, the second-order mean and the noise law
 
 José Bernabeu Navarrete (with Claude). Status of the problem: **open**. Nothing here is an unconditional proof; this repository contributes
 
-1. an exact computation of the composite window sum for **every real x in [2^28, 2^38)** (about 2.7·10⁸ to 2.7·10¹¹) with C = 1, giving a rigorous lower bound in each dyadic range;
+1. an exact computation of the composite window sum for **every real x in [2^28, 2^40)** (about 2.7·10⁸ to 1.1·10¹²) with C = 1, giving a rigorous lower bound in each dyadic range;
 2. an explicit formula M_C(x) for the mean of the window sum that matches the data to ≤ 10⁻³, and its expansion **M_C(x) = 4C + 32C/log²x + O(C x^{-1/6})**, a second-order term beyond the known 4C + O(1/log x);
-3. an explicit-formula description of the fluctuations: a linear term in the zeros of ζ of size ≍ x^{-1/4}, in which the contributions of the smaller and the larger prime factor cancel to leading order, plus a residual noise of size ≈ 0.4–0.5·x^{-1/4} (C = 1), well below the Poisson value;
+3. an explicit-formula description of the fluctuations: a linear term in the zeros of ζ of size ≍ x^{-1/4}, in which the contributions of the smaller and the larger prime factor cancel to leading order, plus a residual noise of size ≈ 0.4–0.6·x^{-1/4} (C = 1), well below the Poisson value, whose level is predicted from the zero–zero term with the Montgomery–Soundararajan constant (§3b);
 4. the resulting conjecture **S_C(x) = M_C(x) + O(x^{-1/4+ε})**, where M_C(x) = 4C + 32C/log²x + …, uniformly in x, which refines Zhang's Conjecture 1.8 (S_C(x) = 4C + o(1)) and implies S_C(x) > 4C for all large x.
 
 ## The problem
@@ -24,7 +24,7 @@ Known (as summarised on erdosproblemaday.com, problem 462, and in the papers):
 * Henriksson (Zenodo 24422158, verified as RH-conditional): under RH, C = 384 works for x ≥ 9.6·10³⁷.
 * The site checked the composite sum numerically for C = 1 and 10⁶ ≤ x ≤ 10⁹ (no values published).
 
-## 1. Exact computation for every real x in [2^28, 2^38)
+## 1. Exact computation for every real x in [2^28, 2^40)
 
 `window.py` runs a segmented least-prime-factor sieve (numba, 16 threads) and computes, in float64, the exact sum of p(n)/n over composite n in cells of length g = 2^(⌊log₂ h(2^k)⌋ − 14) (so g/h ≤ 2^-14). For every cell start a it records
 
@@ -47,8 +47,12 @@ C = 1:
 | [2^35, 2^36) | 4.07170 | 4.07190 | 6.606e+10 | 4.07776 | 4.07806 |
 | [2^36, 2^37) | 4.06628 | 4.06658 | 1.289e+11 | 4.07196 | 4.07214 |
 | [2^37, 2^38) | 4.06214 | 4.06232 | 2.691e+11 | 4.06664 | 4.06683 |
+| [2^38, 2^39)* | 4.05689 | 4.05791 | 5.092e+11 | 4.06212 | 4.06205 |
+| [2^39, 2^40)* | 4.05237 | 4.05372 | 1.097e+12 | 4.05796 | 4.05775 |
 
-So **S₁(x) ≥ 4.062 for every real x ∈ [2^28, 2^38)**, about 1.5% above 4 at the top of the range. The minimum in each range sits near the top of the range (where the mean is smallest), 1–2.4·x^{-1/4} below the smooth mean there (§2).
+\* Computed with `window_ckpt.py` and coarser cells (g/h ≤ 2^-12) to fit in memory, so LB is looser there (by ≈ 0.001).
+
+So **S₁(x) ≥ 4.052 for every real x ∈ [2^28, 2^40)** (2.7·10⁸ to 1.1·10¹²), and S₁ ≥ 4.062 on [2^28, 2^38). The minimum is about 1.3% above 4 at the top of the range. The minimum in each range sits near the top of the range (where the mean is smallest), 1–2.4·x^{-1/4} below the smooth mean there (§2).
 
 ## 2. The mean, to second order
 
@@ -75,6 +79,8 @@ The mean of UB and the smooth M₁ differ by at most 9·10⁻⁴ in every range 
 | 2^35 | 4.07568 | -0.0040 | -2.02 |
 | 2^36 | 4.07019 | -0.0039 | -2.34 |
 | 2^37 | 4.06477 | -0.0026 | -1.89 |
+| 2^38 | 4.06056 | -0.0027 (min UB) | -2.24 |
+| 2^39 | 4.05598 | -0.0023 (min UB) | -2.31 |
 
 **Expansion.** The semiprime part is (h/x)∫_2^{√x} du/(log u log(x/u)) to first order. With u = √x e^{-s},
 
@@ -141,10 +147,12 @@ Against the measured noise (`noise_theory.py`, output in `noise_theory_out.txt`;
 | 1 | 2^35 | 0.52 | 0.02 | 0.539 | 1.414 |
 | 1 | 2^36 | 0.52 | 0.02 | 0.556 | 1.414 |
 | 1 | 2^37 | 0.54 | 0.02 | 0.572 | 1.414 |
+| 1 | 2^38 | 0.58† | 0.02 | 0.587 | 1.414 |
+| 1 | 2^39 | 0.59† | 0.01 | 0.602 | 1.414 |
 | 1/4 | 2^28–2^30 | 0.27 | 0.01 | 0.303 | 0.707 |
 | 1/16 | 2^28–2^30 | 0.175 | 0.004 | 0.198 | 0.354 |
 
-With no fitted parameter, this reproduces the factor 2.5–3 reduction below Poisson, the slow growth with x and the dependence on C. The measured values are systematically 4–11% lower, which may be an O(1/log x) correction not computed here.
+With no fitted parameter, this reproduces the factor 2.5–3 reduction below Poisson, the slow growth with x and the dependence on C. † From the UB grid, without subtracting Z (which is small). The measured values are 2–11% lower, which may be an O(1/log x) correction not computed here.
 
 **Depth of the minima.** A sliding window sum has correlation r(t) ≈ 1 − |t|/h. Pickands' theorem (α = 1) then gives P(min_{[X,2X)} S < M − u·a·x^{-1/4}) ≈ 1 − exp(−N u φ(u)), with N = X/h. The median depth u·a (`minima_theory.py`, `minima_theory_out.txt`), in units of x^{-1/4}:
 
@@ -157,6 +165,17 @@ On average the prediction is −1.64 and the observation −1.72. The scatter of
 
 **Blind prediction** (recorded in commit history before the computation finished). The true minimum of S₁ (C = 1) is predicted to be ≈ **4.058** on [2^38, 2^39) and ≈ **4.0545** on [2^39, 2^40), with scatter ≈ ±0.0005. The same recipe gives 4.0618–4.0623 on [2^37, 2^38), where the observed value is 4.06214.
 
+**Outcome.** The computation finished after the prediction was committed (commit 96ee955). The true minimum lies in the rigorous bracket [min LB, min UB]:
+
+| range | committed prediction | bracket of the true minimum | x_min | recipe evaluated at the observed x_min | depth at x_min, predicted / observed (units x^{-1/4}) |
+|---|---|---|---|---|---|
+| [2^38, 2^39) | 4.058 ± 0.0005 | [4.05689, 4.05791] | 5.09e11 | 4.05790 | −2.24 / −2.24 |
+| [2^39, 2^40) | 4.0545 ± 0.0005 | [4.05237, 4.05372] | 1.097e12 | 4.05368 | −2.35 / −2.31 |
+
+- For 2^38 the committed value is consistent with the bracket.
+- For 2^39 it is 0.0008 above the bracket. The minimum fell at the very end of the range, x = 0.998·2^40, where M₁ is 0.0001–0.0006 lower than at the points 1.6–1.95·2^k used for the prediction.
+- In both ranges the depth below M₁ at the observed location is exactly as predicted.
+
 ## 4. Conjecture
 
 > **Conjecture.** For each fixed C > 0, uniformly in x ≥ 3,
@@ -167,11 +186,12 @@ The data are consistent with this. Each range minimum lies 1–2.4·x^{-1/4} bel
 
 ## Files
 
+* `window_ckpt.py`: the same computation in resumable chunks (used for 2^38–2^40; output `run_ckpt.txt`).
 * `window.py`: the exact computation. Run `python window.py k0 k1 [C] [SHIFT]`. It writes the cell sums to `cells_k.npy` and a 4096-point grid of UB to `ub_k_C.npy`.
 * `check_small.py`: brute-force check on [2^20, 2^21).
 * `mean_exact.py`: M_C(x), from exact prime sums (switches SQ, SMOOTH, NODES).
 * `theory462.py`: Buchstab version and the large-x expansion (to 2^80).
 * `resid.py`, `atest.py`, `noise_c.py`: residuals against the zero sums.
-* `run_34_40.txt` (the runs for 2^38 and 2^39 were stopped by the machine's memory limit), `mean_*.txt`, `table_out.txt`, `atest_*.txt`: raw outputs.
+* `run_34_40.txt` (the first runs for 2^38 and 2^39 were stopped by the machine's memory limit and redone with `window_ckpt.py`), `mean_*.txt`, `table_out.txt`, `atest_*.txt`: raw outputs.
 * `zeros300.npy`: the first 300 zeros of ζ (mpmath).
 * `noise_theory.py`, `minima_theory.py`: predicted noise level and minima depth (§3b); `ms_pred.py`: the naive per-prime Montgomery–Soundararajan estimate, which ignores the correlations between different p and overestimates.
